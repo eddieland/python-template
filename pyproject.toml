@@ -60,7 +60,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.5",
     # Lints and formats Markdown.
-    "rumdl>=0.3.4",
+    "rumdl>=0.3.11",
     # Lints the GitHub workflows for security: every action pinned to a commit, triggers, token handling.
     "zizmor>=1.32.0",
 ]
