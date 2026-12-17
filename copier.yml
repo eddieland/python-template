@@ -1,0 +1,69 @@
+# Copier template for an eddieland Python package: https://copier.readthedocs.io
+#
+#   uvx copier copy --trust gh:eddieland/python-template my-tool    # a new project
+#   uvx copier update --trust                                       # later, in the project: the template's changes
+#
+# The project's files are under template/. A file ending in .jinja is rendered; any other is copied as it is.
+
+_min_copier_version: "9.4"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+# Brackets, not braces, so a workflow's `${{ github.ref }}` passes through untouched. Nothing rendered may hold `[[`,
+# `[%` or `[#` for another reason: a Markdown link to an issue is `[issue 12]`, never `[#12]`.
+_envops:
+  block_start_string: "[%"
+  block_end_string: "%]"
+  variable_start_string: "[["
+  variable_end_string: "]]"
+  comment_start_string: "[#"
+  comment_end_string: "#]"
+  keep_trailing_newline: true
+
+# After the first render only: lock the environment, so `make all` runs at once. `copier update` never reruns it.
+_tasks:
+  - command: uv lock
+    when: "[[ _copier_operation == 'copy' ]]"
+
+project_name:
+  type: str
+  help: The distribution name on PyPI, lowercase words joined by hyphens
+  validator: >-
+    [% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %]
+    Lowercase words joined by hyphens, such as my-tool.
+    [% endif %]
+
+package_name:
+  type: str
+  help: The import name
+  default: "[[ project_name | replace('-', '_') ]]"
+  when: false
+
+description:
+  type: str
+  help: One line on what the package does, for pyproject.toml, the README and the docs
+  validator: "[% if not description.strip() %]A description is required.[% endif %]"
+
+python_min:
+  type: str
+  help: The oldest Python the package supports. brash's codemods and the docs build run on 3.12 or later regardless.
+  choices: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+  default: "3.12"
+
+pypi:
+  type: bool
+  help: Publish to PyPI, from a tag that the Tag workflow creates
+  default: true
+
+docs:
+  type: bool
+  help: Documentation on Read the Docs, built with Sphinx
+  default: true
+
+# Every Python CI tests on: the oldest supported, up to the newest.
+python_versions:
+  type: yaml
+  default: >-
+    [% set all = ['3.10', '3.11', '3.12', '3.13', '3.14'] %][[ all[all.index(python_min):] | tojson ]]
+  when: false

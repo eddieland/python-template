@@ -1,0 +1,27 @@
+# Read the Docs builds docs/ with Sphinx on every push, from the locked `docs` dependency group: the same build as
+# `make docs`. https://docs.readthedocs.com/platform/stable/config-file/v2.html
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.12"
+  jobs:
+    # The docs show the version, which comes from the latest git tag. Read the Docs clones the last 50 commits and
+    # prunes the tags. Two commands: `--unshallow` fails on a repository with fewer than 50 commits.
+    post_checkout:
+      - git fetch --unshallow || true
+      - git fetch --tags --force
+    pre_create_environment:
+      - asdf plugin add uv
+      - asdf install uv latest
+      - asdf global uv latest
+    create_environment:
+      - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
+    install:
+      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --locked --no-default-groups --group docs
+
+sphinx:
+  configuration: docs/conf.py
+  # A broken reference fails the build, as it fails `make docs`.
+  fail_on_warning: true

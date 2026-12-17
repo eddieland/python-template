@@ -1,8 +1,8 @@
 [project]
-name = "python-template"
+name = "[[ project_name ]]"
 # From the latest v* tag: a tag is the only place a release's version is written.
 dynamic = ["version"]
-description = "A Python package on eddieland's toolchain. Replace this line."
+description = "[[ description ]]"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -14,19 +14,19 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
-    "Typing :: Typed",
+[% for v in python_versions %]    "Programming Language :: Python :: [[ v ]]",
+[% endfor %]    "Typing :: Typed",
 ]
-requires-python = ">=3.12"
+requires-python = ">=[[ python_min ]]"
 # Nothing at run time yet. Each dependency added here gets a comment saying why the stdlib is not enough.
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/eddieland/python-template"
-Repository = "https://github.com/eddieland/python-template"
-Issues = "https://github.com/eddieland/python-template/issues"
+Homepage = "https://github.com/eddieland/[[ project_name ]]"
+[% if docs %]Documentation = "https://[[ project_name ]].readthedocs.io"
+[% endif %]Repository = "https://github.com/eddieland/[[ project_name ]]"
+Issues = "https://github.com/eddieland/[[ project_name ]]/issues"[% if pypi %]
+Changelog = "https://github.com/eddieland/[[ project_name ]]/blob/main/CHANGELOG.md"[% endif %]
 
 [build-system]
 requires = ["hatchling", "uv-dynamic-versioning==0.14.1"]
@@ -44,30 +44,47 @@ bump = true
 fallback-version = "0.0.0"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/python_template"]
+packages = ["src/[[ package_name ]]"]
 
 # The version is built from git, so a new commit or tag rebuilds the metadata, not only a changed pyproject.toml.
 [tool.uv]
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true, tags = true } }]
 
 [dependency-groups]
-dev = [
+[% if python_min in ['3.10', '3.11'] %]# The lint tools need Python 3.12 or later, where CI's lint runs, so an older environment goes without them and
+# only tests.
+[% set lint = " ; python_full_version >= '3.12'" %][% else %][% set lint = "" %][% endif %]dev = [
     # Lints the GitHub workflows for correctness.
-    "actionlint-py>=1.7.12.25",
+    "actionlint-py>=1.7.12.25[[ lint ]]",
+    # Codemods that hold the code to the conventions in AGENTS.md, such as Final on every module constant. `make fmt`
+    # applies them and `make lint` checks them. [tool.brash] below configures them.
+    "brash>=0.3.1[[ lint ]]",
     # Runs the git hooks in prek.toml: `make hooks` installs them.
-    "prek>=0.5.11",
-    "pyrefly>=1.4.1",
+    "prek>=0.5.11[[ lint ]]",
+    "pyrefly>=1.4.1[[ lint ]]",
     "pytest>=9.2.0",
-    "ruff>=0.17.5",
+    "ruff>=0.17.5[[ lint ]]",
     # Lints and formats Markdown.
-    "rumdl>=0.3.11",
+    "rumdl>=0.3.11[[ lint ]]",
     # Lints the GitHub workflows for security: every action pinned to a commit, triggers, token handling.
-    "zizmor>=1.32.0",
+    "zizmor>=1.32.0[[ lint ]]",
 ]
-
+[% if docs %]# The docs on Read the Docs, which installs only this group: `make docs` builds them as it does.
+docs = [
+    "furo>=2025.12.19",
+    # The changelog page includes CHANGELOG.md, which is Markdown.
+    "myst-parser>=4.0.1",
+    "sphinx>=8.1.3",
+    "sphinx-copybutton>=0.5.2",
+    # /llms.txt and /llms-full.txt, the docs in plain text for language models.
+    "sphinx-llms-txt>=0.7.1",
+    # Link previews: the title, description and logo that a chat or a social site shows for a page.
+    "sphinxext-opengraph>=0.13.0",
+]
+[% endif %]
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py[[ python_min | replace('.', '') ]]"
 
 [tool.ruff.lint]
 # Every stable rule. Opt out below with a reason, never by narrowing `select`. Preview rules stay off, except the
@@ -129,9 +146,9 @@ banned-from = ["unittest.mock"]
     "PLR2004", # Expected values are clearer inline than as named constants.
     "S101",    # pytest asserts.
 ]
-# A script run by path, not a package module.
-"scripts/**" = ["INP001", "T201"]
-
+[% if docs %]# Sphinx reads it by path; it is not a module of a package.
+"docs/conf.py" = ["INP001"]
+[% endif %]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Every strictness option pytest has, and any it adds. A warning fails the test that raised it, so a deprecation is
@@ -142,7 +159,7 @@ filterwarnings = ["error"]
 # Strict preset. Tests are a package under the repository root.
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["src", "tests", "scripts"]
+project-includes = ["src", "tests"[% if docs %], "docs"[% endif %]]
 search-path = ["src", "."]
 
 # Markdown: every default rule. Tables and code blocks may run past the line length: neither can be wrapped.
@@ -153,6 +170,17 @@ line-length = 120
 tables = false
 code-blocks = false
 
+# The README's logo block is HTML, the one way Markdown can center an image and set its width.
+[tool.rumdl.MD033]
+allowed-elements = ["img", "p"]
+
 [tool.rumdl.per-file-ignores]
 # An include of AGENTS.md, not a document.
 "CLAUDE.md" = ["MD041"]
+[% if docs %]# Includes of README.md and CHANGELOG.md, which Sphinx renders: the heading is theirs.
+"docs/index.md" = ["MD041"]
+"docs/changelog.md" = ["MD041"]
+[% endif %]
+[tool.brash]
+# The oldest Python the package supports: a codemod that writes newer syntax does not run.
+target-version = "py[[ python_min | replace('.', '') ]]"

@@ -1,0 +1,29 @@
+# [[ project_name ]]
+
+[[ description ]]
+[% if docs %]
+Documentation: <https://[[ project_name ]].readthedocs.io>
+[% endif %][% if pypi %]
+## Install
+
+```sh
+uv add [[ project_name ]]
+```
+[% endif %]
+## Develop
+
+Needs [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync      # the environment, with every dev tool
+make hooks   # optional: the formatters and linters on each commit
+make all     # format, lint, type check, and test
+```
+
+`make` alone lists every target. [AGENTS.md](https://github.com/eddieland/[[ project_name ]]/blob/main/AGENTS.md) holds the rules for humans and agents alike.
+
+## Release
+
+Write the date in place of `unreleased` in `CHANGELOG.md` and merge it, then run the Tag workflow from the Actions
+tab. It checks the heading, waits for the `release` environment's reviewer, and creates the tag.[% if pypi %] The tag
+starts the Publish workflow, which waits for the `pypi` environment's reviewer and uploads to PyPI.[% endif %]

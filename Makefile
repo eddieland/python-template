@@ -1,36 +1,29 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help all check fmt lint test hooks rename
+.PHONY: help check lint render
+
+# Each variant renders the template with one set of answers, and `make check` runs the rendered project's own checks.
+# `default` takes every default; `oldest` is the other end: the oldest Python, no PyPI, no docs.
+VARIANTS := default oldest
+BUILD := build
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-6s\033[0m %s\n", $$1, $$2}' \
 		$(MAKEFILE_LIST)
 
-all: fmt check ## Everything to run before committing: fmt, then check
+render: ## Render every variant into build/ from the working tree, committed or not
+	rm -rf $(BUILD)
+	@for v in $(VARIANTS); do ./scripts/render.sh $$v $(BUILD)/$$v || exit 1; done
 
-check: lint test ## Verify without modifying files: lint, then test (what CI runs)
+check: render ## Render every variant, then run its checks: make check, and make docs where it has docs
+	@for v in $(VARIANTS); do \
+		echo "== $$v"; \
+		$(MAKE) -C $(BUILD)/$$v check || exit 1; \
+		if [ -f $(BUILD)/$$v/docs/conf.py ]; then $(MAKE) -C $(BUILD)/$$v docs || exit 1; fi; \
+	done
 
-fmt: ## Run the formatters: ruff (imports, trailing commas, format), rumdl
-	uv run ruff check --select I,COM812 --fix .
-	uv run ruff format .
-	uv run rumdl fmt .
-
-# zizmor runs offline, so the lint needs no GitHub token and gives the same answer on every machine.
-lint: ## Lint and type check: ruff, pyrefly, rumdl, actionlint, zizmor
-	uv run ruff format --check .
-	uv run ruff check .
-	uv run pyrefly check
-	uv run rumdl check .
-	uv run actionlint
-	uv run zizmor --offline --quiet .
-
-test: ## Run the tests
-	uv run pytest -q
-
-hooks: ## Install the git hooks (prek): the formatters and linters on each commit
-	uv run prek install
-
-# Once, right after creating a repository from the template: NAME is the distribution name, such as my-tool.
-rename: ## Rename the package everywhere: make rename NAME=my-tool
-	@test -n "$(NAME)" || { echo "usage: make rename NAME=my-tool"; exit 2; }
-	python3 scripts/rename.py "$(NAME)"
+# The template's own files: its Markdown and its workflow. Each tool runs from uvx, so this repository has no lockfile.
+lint: ## Lint this repository's own files: rumdl, actionlint, zizmor
+	uvx rumdl check README.md AGENTS.md CLAUDE.md
+	uvx --from actionlint-py actionlint
+	uvx zizmor --offline --quiet .github
