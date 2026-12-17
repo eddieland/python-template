@@ -49,7 +49,10 @@ uvx copier copy --trust --overwrite gh:eddieland/python-template .
 ```
 
 On a branch, in the project. It writes every template file over the project's, so review the diff, keep what is the
-project's own, and commit `.copier-answers.yml` with the rest. From then on, `copier update` works.
+project's own, and commit `.copier-answers.yml` with the rest. What is usually the project's own: the README, the
+package and its tests (delete the template's `greet` and its test), `docs/api.rst`, the runtime dependencies,
+classifiers and per-file ignores in `pyproject.toml`, and its own rules in AGENTS.md, which go into the template's
+sections. From then on, `copier update` works.
 
 ## Change the template
 

@@ -11,6 +11,14 @@ minimum_prek_version = "0.5.7"
 [[repos]]
 repo = "local"
 
+# brash first: a codemod adds an import unsorted, and ruff then sorts and formats it.
+[[repos.hooks]]
+id = "brash"
+name = "brash (codemods)"
+language = "system"
+entry = "uv run --no-sync brash"
+types = ["python"]
+
 [[repos.hooks]]
 id = "ruff-fix"
 name = "ruff (imports, trailing commas)"

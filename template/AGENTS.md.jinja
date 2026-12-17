@@ -49,7 +49,8 @@ are lines that cannot be broken: long URLs, Markdown tables and code blocks.
   its body. Every docstring opens with a one-line summary ending in a period.
 - A parameter takes the most general type its body needs (`Iterable`, `Collection`, `Sequence`, `Mapping`,
   `AbstractSet`); a return keeps the concrete type it builds (`general-params`).
-- A module constant is `UPPER_CASE` and `Final` (`final-constants`)[% if python_min in ['3.12', '3.13', '3.14'] %]; a type alias is a `type` statement (`type-aliases`)[% endif %].
+- A module constant is `UPPER_CASE` and `Final` (`final-constants`)[% if python_min in ['3.12', '3.13', '3.14'] %]; a type alias is a `type` statement
+  (`type-aliases`)[% endif %].
 - A comment that says what a constant or field is, is a `#:` doc comment directly above it (`doc-comments`). A note on
   why the code is so stays a plain `#`, with a blank line below it.
 - A frozen dataclass holds no mutable collection type.
