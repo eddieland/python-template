@@ -1,21 +1,5 @@
-# Python
-__pycache__/
-*.py[codz]
-*.egg-info/
-build/
-dist/
-
-# Environments and caches
+# Projects rendered by `make check`
+/build/
 .venv/
-.env
-.pytest_cache/
-.ruff_cache/
-.pyrefly/
-.coverage
-.coverage.*
-htmlcov/
-
-# Editors and OS
-.idea/
-.vscode/
+__pycache__/
 .DS_Store

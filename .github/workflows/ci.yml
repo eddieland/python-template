@@ -8,11 +8,6 @@ on:
 permissions:
   contents: read
 
-# Every uv command refuses a uv.lock that is out of date with pyproject.toml, not only the explicit `uv sync
-# --locked`: the `uv run` calls after it, in make, would otherwise re-lock and sync quietly.
-env:
-  UV_LOCKED: "1"
-
 # A newer run on a pull request cancels the older one. A push to main has a group of its own, so every commit there is
 # checked.
 concurrency:
@@ -20,9 +15,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # This repository's own Markdown and workflow.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+
+      - name: Lint
+        run: make lint
+
+  # Render each variant and run the rendered project's own checks, so a template change that breaks a new project
+  # fails here, before any project updates to it.
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,45 +48,15 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-          enable-cache: true
+          enable-cache: false
 
-      - name: Install dependencies
-        run: uv sync --locked
+      - name: Render and check every variant
+        run: make check
 
-      # Every formatter's check, every linter, and the type checker.
-      - name: Lint
-        run: make lint
-
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.13", "3.14"]
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up uv and Python ${{ matrix.python }}
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          python-version: ${{ matrix.python }}
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --locked
-
-      - name: Test
-        run: make test
-
-  # The one check a ruleset requires: it passes only when every job above did, so a renamed or added job never leaves
-  # the required check list stale.
+  # The one check a ruleset requires: it passes only when every job above did.
   ci-passed:
     if: ${{ always() }}
-    needs: [lint, test]
+    needs: [lint, render]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

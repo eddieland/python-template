@@ -1,10 +1,10 @@
 name: Publish
 
-# Pushing a `v*` tag is the whole release step: this builds the tag's wheel and sdist, whose version is the tag's
-# (pyproject.toml), and publishes them to PyPI. It holds no token: PyPI trusts this workflow, run from the `pypi`
-# environment of this repository, by OpenID Connect (https://docs.pypi.org/trusted-publishers/), so the trusted
-# publisher on PyPI must name this file and that environment. Give the `pypi` environment a required reviewer, so
-# nothing publishes without a person's approval.
+# The Tag workflow creates a `v*` tag as a GitHub App, which starts this one as anyone's push does. This builds the
+# tag's wheel and sdist, whose version is the tag's (pyproject.toml), and publishes them to PyPI. It holds no token:
+# PyPI trusts this workflow, run from the `pypi` environment of this repository, by OpenID Connect
+# (https://docs.pypi.org/trusted-publishers/), so the trusted publisher on PyPI must name this file and that
+# environment. Give the `pypi` environment a required reviewer, so nothing publishes without a person's approval.
 on:
   push:
     tags: ["v*"]
@@ -49,8 +49,8 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           ls dist
-          test -f "dist/python_template-$version-py3-none-any.whl"
-          test -f "dist/python_template-$version.tar.gz"
+          test -f "dist/[[ package_name ]]-$version-py3-none-any.whl"
+          test -f "dist/[[ package_name ]]-$version.tar.gz"
 
       - name: Keep the distributions for the publish job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -65,7 +65,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: pypi
-      url: https://pypi.org/project/python-template/
+      url: https://pypi.org/project/[[ project_name ]]/
     permissions:
       # The OpenID Connect token PyPI exchanges for a short-lived upload token: the whole of the trusted publishing.
       id-token: write

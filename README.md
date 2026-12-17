@@ -1,40 +1,59 @@
 # python-template
 
-A Python package on eddieland's toolchain: uv, hatchling with the version from git tags, ruff with every rule, pyrefly
-strict, pytest strict, rumdl for Markdown, actionlint and zizmor for the workflows, and prek git hooks. Pushing a `v*`
-tag publishes to PyPI by trusted publishing, behind a reviewer.
+A [Copier](https://copier.readthedocs.io) template for an eddieland Python package: uv, hatchling with the version
+from git tags, ruff with every rule, pyrefly strict, pytest strict, brash's codemods, rumdl for Markdown, actionlint
+and zizmor for the workflows, prek git hooks, a CHANGELOG with dated releases, the shared Tag workflow, and optionally
+Read the Docs and PyPI publishing.
 
-## Start a project from it
+A project made from it keeps getting the template's changes: `copier update` merges them in, three ways, keeping the
+project's own edits.
 
-1. On GitHub, **Use this template** → **Create a new repository**, then clone it.
-2. `make rename NAME=my-tool`, then `uv lock && make all`. Edit the description and keywords in `pyproject.toml`,
-   replace `greet` with real code, and rewrite this README.
-3. Repository settings, so it matches the other eddieland repos:
-   - **Rulesets**: on the default branch, require a pull request with 1 approval and the `ci-passed` status check,
-     with Repository admin allowed to bypass. On tags `v*`, restrict creations, updates and deletions to Repository
-     admin.
-   - **Actions → General → Workflow permissions**: read repository contents and packages.
-   - **Environments**: create `pypi`, with yourself as a required reviewer.
-   - **PyPI**: add a trusted publisher for this repository, workflow `publish.yml`, environment `pypi`.
-4. If an agent should work on it, add the repository to `REPOS` in agentbox and give the bot Write.
-
-## Develop
-
-Needs [uv](https://docs.astral.sh/uv/).
+## Start a project
 
 ```sh
-uv sync      # the environment, with every dev tool
-make hooks   # optional: the formatters and linters on each commit
-make all     # format, lint, type check, and test
+uvx copier copy --trust gh:eddieland/python-template my-tool
+cd my-tool && git init && make all
 ```
 
-`make` alone lists every target. [AGENTS.md](AGENTS.md) holds the rules for humans and agents alike.
+Copier asks for the distribution name, a one-line description, the oldest Python, and whether the package publishes to
+PyPI and has docs on Read the Docs. `--trust` lets it run `uv lock` once, after the first render. Then replace `greet`
+with real code, and rewrite the README beyond its first lines.
 
-## Release
+Repository settings, so it matches the other eddieland repositories. Most come from
+[github-config](https://github.com/eddie-on-gh/github-config) once the repository is added there:
+
+- **Rulesets**: on the default branch, a pull request and the `ci-passed` status check. On tags `v*`, creations,
+  updates and deletions restricted to admins and the eddieland-release-tagger App.
+- **Environments**: `release`, with a required reviewer and `main` only, holding the App's client ID as the variable
+  `RELEASE_APP_CLIENT_ID` and its key as the secret `RELEASE_APP_PRIVATE_KEY`. With PyPI, `pypi` too, with a required
+  reviewer.
+- **PyPI**: a trusted publisher for this repository, workflow `publish.yml`, environment `pypi`.
+- **Read the Docs**: import the repository, make `stable` the default version, and add the automation rule that
+  activates each tag like `v1.2.3`.
+
+## Update a project
 
 ```sh
-git tag v0.1.0 && git push origin v0.1.0
+uvx copier update --trust
 ```
 
-The tag is the version: `Publish` builds it, checks the version built is the tag's, and waits for the `pypi`
-environment's reviewer before uploading.
+Run it in the project, on a branch with a clean worktree. It takes the newest `v*` tag of the template, asks the
+questions again with the last answers as defaults (`--defaults` keeps them all), and writes Git conflict markers where
+the template and the project changed the same lines. `.copier-answers.yml` records the template version the project
+is on; edit it only through `copier update`.
+
+## Adopt it in an existing project
+
+```sh
+uvx copier copy --trust --overwrite gh:eddieland/python-template .
+```
+
+On a branch, in the project. It writes every template file over the project's, so review the diff, keep what is the
+project's own, and commit `.copier-answers.yml` with the rest. From then on, `copier update` works.
+
+## Change the template
+
+The project's files are under `template/`; a file ending in `.jinja` is rendered, with `[[ ]]` and `[% %]` as the
+delimiters so a workflow's `${{ }}` passes through. `copier.yml` holds the questions. `make check` renders two
+variants from the working tree, every default and the other end (Python 3.10, no PyPI, no docs), and runs each one's
+own checks; CI does the same. A release is a `v*` tag, which `copier update` in each project then picks up.
