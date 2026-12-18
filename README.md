@@ -19,8 +19,8 @@ Copier asks for the distribution name, a one-line description, the oldest Python
 PyPI and has docs on Read the Docs. `--trust` lets it run `uv lock` once, after the first render. Then replace `greet`
 with real code, and rewrite the README beyond its first lines.
 
-Repository settings, so it matches the other eddieland repositories. Most come from
-[github-config](https://github.com/eddie-on-gh/github-config) once the repository is added there:
+Repository settings, so it matches the other eddieland repositories, which get most of them from one OpenTofu
+configuration:
 
 - **Rulesets**: on the default branch, a pull request and the `ci-passed` status check. On tags `v*`, creations,
   updates and deletions restricted to admins and the eddieland-release-tagger App.
