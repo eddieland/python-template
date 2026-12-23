@@ -24,6 +24,6 @@ check: render ## Render every variant, then run its checks: make check, and make
 
 # The template's own files: its Markdown and its workflow. Each tool runs from uvx, so this repository has no lockfile.
 lint: ## Lint this repository's own files: rumdl, actionlint, zizmor
-	uvx rumdl check README.md AGENTS.md CLAUDE.md
+	uvx rumdl check README.md AGENTS.md
 	uvx --from actionlint-py actionlint
 	uvx zizmor --offline --quiet .github

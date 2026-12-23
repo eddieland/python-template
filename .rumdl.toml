@@ -4,7 +4,3 @@ line-length = 120
 [MD013]
 tables = false
 code-blocks = false
-
-[per-file-ignores]
-# An include of AGENTS.md, not a document.
-"CLAUDE.md" = ["MD041"]
